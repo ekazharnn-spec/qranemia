@@ -1,0 +1,439 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>SPESIMEN — Anemia dalam 3D</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;700&family=Source+Serif+4:opsz,wght@8..60,400;8..60,600;8..60,700&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+<style>
+  :root{
+    --bg:#0f161a;
+    --panel:#182228;
+    --panel-edge:#28363d;
+    --ink:#ece7de;
+    --ink-dim:#9fadaf;
+    --crimson:#c1394c;
+    --sage:#7fa98d;
+    --amber:#c99b54;
+  }
+  *{box-sizing:border-box;}
+  body{
+    margin:0;
+    background:var(--bg);
+    color:var(--ink);
+    font-family:'JetBrains Mono', monospace;
+    padding:32px 20px 80px;
+  }
+  .masthead{
+    max-width:980px;margin:0 auto 40px;
+    border-bottom:1px solid var(--panel-edge);
+    padding-bottom:28px;
+  }
+  .eyebrow{
+    color:var(--crimson);
+    letter-spacing:.18em;
+    font-size:12px;
+    font-weight:700;
+    text-transform:uppercase;
+  }
+  h1{
+    font-family:'Source Serif 4', serif;
+    font-weight:600;
+    font-size:clamp(28px,4vw,44px);
+    margin:10px 0 14px;
+    color:var(--ink);
+  }
+  .lede{
+    max-width:640px;
+    color:var(--ink-dim);
+    font-size:14px;
+    line-height:1.7;
+  }
+  .howto{
+    max-width:980px;margin:0 auto 44px;
+    background:var(--panel);
+    border:1px solid var(--panel-edge);
+    border-radius:2px;
+    padding:18px 22px;
+    font-size:13px;
+    line-height:1.8;
+    color:var(--ink-dim);
+  }
+  .howto b{color:var(--sage);}
+  .grid{
+    max-width:980px;margin:0 auto;
+    display:grid;
+    grid-template-columns:1fr;
+    gap:28px;
+  }
+  @media(min-width:760px){
+    .grid{grid-template-columns:1fr 1fr;}
+  }
+  .card{
+    background:var(--panel);
+    border:1px solid var(--panel-edge);
+    border-radius:2px;
+    overflow:hidden;
+    transition:box-shadow .4s ease, border-color .4s ease;
+  }
+  .card.active{
+    border-color:var(--crimson);
+    box-shadow:0 0 0 1px var(--crimson), 0 0 32px -6px rgba(193,57,76,.55);
+  }
+  .card-head{
+    display:flex;justify-content:space-between;align-items:baseline;
+    padding:16px 18px 0;
+  }
+  .spc-code{
+    font-size:11px;letter-spacing:.12em;color:var(--amber);font-weight:700;
+  }
+  .card h2{
+    font-family:'Source Serif 4', serif;
+    font-size:19px;font-weight:600;margin:4px 18px 2px;
+  }
+  .card p.caption{
+    margin:0 18px 14px;
+    font-size:12.5px;line-height:1.65;color:var(--ink-dim);
+  }
+  .viewport{
+    position:relative;
+    height:230px;
+    background:radial-gradient(ellipse at 50% 30%, #1c2830 0%, #0f161a 75%);
+    border-top:1px solid var(--panel-edge);
+    border-bottom:1px solid var(--panel-edge);
+    cursor:grab;
+  }
+  .viewport:active{cursor:grabbing;}
+  .viewport canvas{display:block;width:100%;height:100%;}
+  .bracket{
+    position:absolute;width:16px;height:16px;
+    border-color:var(--panel-edge);
+    border-style:solid;
+    opacity:.8;
+    pointer-events:none;
+  }
+  .bracket.tl{top:8px;left:8px;border-width:2px 0 0 2px;}
+  .bracket.tr{top:8px;right:8px;border-width:2px 2px 0 0;}
+  .bracket.bl{bottom:8px;left:8px;border-width:0 0 2px 2px;}
+  .bracket.br{bottom:8px;right:8px;border-width:0 2px 2px 0;}
+  .scanbeam{
+    position:absolute;left:0;right:0;height:2px;
+    background:linear-gradient(90deg, transparent, var(--sage), transparent);
+    top:0;opacity:0;
+  }
+  .card.active .scanbeam{
+    animation:sweep 1.1s ease-in-out 2;
+  }
+  @keyframes sweep{
+    0%{top:0;opacity:0;}
+    10%{opacity:1;}
+    90%{opacity:1;}
+    100%{top:100%;opacity:0;}
+  }
+  .foot{
+    display:flex;justify-content:space-between;align-items:center;
+    padding:14px 18px 18px;
+    gap:14px;
+  }
+  .qr-box{
+    background:#fff;padding:6px;border-radius:2px;line-height:0;
+  }
+  .foot-actions{
+    display:flex;flex-direction:column;gap:6px;align-items:flex-end;
+  }
+  .foot-label{font-size:10px;color:var(--ink-dim);letter-spacing:.08em;}
+  button.dl{
+    background:transparent;
+    border:1px solid var(--panel-edge);
+    color:var(--ink);
+    font-family:'JetBrains Mono',monospace;
+    font-size:11px;
+    padding:6px 10px;
+    cursor:pointer;
+    letter-spacing:.04em;
+  }
+  button.dl:hover{border-color:var(--sage);color:var(--sage);}
+  footer.note{
+    max-width:980px;margin:44px auto 0;
+    font-size:11.5px;color:var(--ink-dim);
+    border-top:1px solid var(--panel-edge);
+    padding-top:16px;line-height:1.8;
+  }
+</style>
+</head>
+<body>
+
+<div class="masthead">
+  <div class="eyebrow">Prototipe · Permainan Interaktif Kesehatan</div>
+  <h1>Anemia dalam 3D</h1>
+  <p class="lede">Empat "spesimen" — sel darah normal, sel darah pada anemia, struktur hemoglobin, dan sumsum tulang — masing-masing punya barcode sendiri. Scan barcode di poster fisik, model 3D langsung tampil dan bisa diputar.</p>
+</div>
+
+<div class="howto">
+  <b>Cara pakai prototipe ini:</b> setiap kartu di bawah punya barcode QR. Barcode itu berisi link ke halaman ini + kode spesimen (contoh: <code>#spc-02</code>). Kalau HTML ini sudah di-hosting (GitHub Pages / Netlify Drop, gratis), barcode akan otomatis mengarah ke domain hosting-nya — <b>tidak perlu diganti manual</b>. Cetak tiap barcode di kartu/poster terpisah untuk booth atau materi PKKMB.
+</div>
+
+<div class="grid" id="grid"></div>
+
+<footer class="note">
+  Model 3D dibuat prosedural (bentuk digambar lewat kode, bukan file impor) supaya ringan dibuka lewat browser HP tanpa install aplikasi apa pun. Barcode dibuat langsung di browser saat halaman dimuat, mengikuti alamat tempat file ini disimpan.
+</footer>
+
+<script>
+const STATIONS = [
+  {
+    id:'spc-01', code:'SPC-01', title:'Sel Darah Merah Normal',
+    caption:'Bentuk bikonkaf (cekung di dua sisi) memperbesar luas permukaan untuk mengikat oksigen secara efisien.',
+    build: buildNormalRBC
+  },
+  {
+    id:'spc-02', code:'SPC-02', title:'Sel Darah Merah pada Anemia',
+    caption:'Pada anemia defisiensi besi, sel darah merah mengecil dan pucat (mikrositik-hipokromik) serta bentuknya tidak beraturan.',
+    build: buildAnemicRBC
+  },
+  {
+    id:'spc-03', code:'SPC-03', title:'Struktur Hemoglobin',
+    caption:'Empat rantai globin (2 alfa, 2 beta), masing-masing membawa satu gugus heme pengikat zat besi dan oksigen.',
+    build: buildHemoglobin
+  },
+  {
+    id:'spc-04', code:'SPC-04', title:'Sumsum Tulang',
+    caption:'Sumsum merah di rongga tulang adalah tempat sel darah merah baru diproduksi.',
+    build: buildBoneMarrow
+  }
+];
+
+const grid = document.getElementById('grid');
+
+STATIONS.forEach((s, i) => {
+  const card = document.createElement('div');
+  card.className = 'card';
+  card.id = s.id;
+  card.innerHTML = `
+    <div class="card-head">
+      <span class="spc-code">${s.code}</span>
+      <span class="spc-code" style="color:var(--sage)">03:0${i+1}</span>
+    </div>
+    <h2>${s.title}</h2>
+    <p class="caption">${s.caption}</p>
+    <div class="viewport" id="vp-${s.id}">
+      <div class="bracket tl"></div><div class="bracket tr"></div>
+      <div class="bracket bl"></div><div class="bracket br"></div>
+      <div class="scanbeam"></div>
+    </div>
+    <div class="foot">
+      <div class="qr-box" id="qr-${s.id}"></div>
+      <div class="foot-actions">
+        <span class="foot-label">BARCODE SPESIMEN</span>
+        <button class="dl" data-id="${s.id}">Unduh barcode</button>
+      </div>
+    </div>
+  `;
+  grid.appendChild(card);
+});
+
+// --- QR generation: encodes current page URL + this station's anchor ---
+STATIONS.forEach(s => {
+  const url = window.location.origin + window.location.pathname + '#' + s.id;
+  new QRCode(document.getElementById('qr-' + s.id), {
+    text: url, width: 92, height: 92,
+    colorDark:'#0f161a', colorLight:'#ffffff'
+  });
+});
+
+document.querySelectorAll('button.dl').forEach(btn=>{
+  btn.addEventListener('click', ()=>{
+    const id = btn.dataset.id;
+    const canvas = document.querySelector('#qr-'+id+' canvas');
+    if(!canvas) return;
+    const a = document.createElement('a');
+    a.href = canvas.toDataURL('image/png');
+    a.download = id + '-barcode.png';
+    a.click();
+  });
+});
+
+// --- Three.js scenes ---
+function initScene(containerId, buildFn){
+  const container = document.getElementById(containerId);
+  const w = container.clientWidth, h = container.clientHeight;
+  const scene = new THREE.Scene();
+  const camera = new THREE.PerspectiveCamera(38, w/h, 0.1, 100);
+  camera.position.set(0, 0.6, 4.2);
+  const renderer = new THREE.WebGLRenderer({antialias:true, alpha:true});
+  renderer.setSize(w, h);
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio,2));
+  container.appendChild(renderer.domElement);
+
+  scene.add(new THREE.AmbientLight(0xffffff, 0.55));
+  const key = new THREE.DirectionalLight(0xffffff, 0.9);
+  key.position.set(3,4,5); scene.add(key);
+  const rim = new THREE.DirectionalLight(0x7fa98d, 0.4);
+  rim.position.set(-4,-2,-3); scene.add(rim);
+
+  const group = new THREE.Group();
+  buildFn(group);
+  scene.add(group);
+
+  let dragging=false, lastX=0, lastY=0, rotY=0.4, rotX=-0.15, autorotate=true;
+  const el = renderer.domElement;
+  el.addEventListener('pointerdown', e=>{dragging=true; autorotate=false; lastX=e.clientX; lastY=e.clientY;});
+  window.addEventListener('pointerup', ()=>dragging=false);
+  window.addEventListener('pointermove', e=>{
+    if(!dragging) return;
+    rotY += (e.clientX-lastX)*0.008;
+    rotX += (e.clientY-lastY)*0.008;
+    rotX = Math.max(-1,Math.min(1,rotX));
+    lastX=e.clientX; lastY=e.clientY;
+  });
+
+  function animate(){
+    requestAnimationFrame(animate);
+    if(autorotate) rotY += 0.0035;
+    group.rotation.y = rotY;
+    group.rotation.x = rotX;
+    renderer.render(scene, camera);
+  }
+  animate();
+
+  window.addEventListener('resize', ()=>{
+    const w2 = container.clientWidth, h2 = container.clientHeight;
+    camera.aspect = w2/h2; camera.updateProjectionMatrix();
+    renderer.setSize(w2,h2);
+  });
+}
+
+// biconcave disc: sphere geometry, flattened + indented center
+function makeBiconcaveGeometry(radius, flatten, indent){
+  const geo = new THREE.SphereGeometry(radius, 48, 32);
+  const pos = geo.attributes.position;
+  for(let i=0;i<pos.count;i++){
+    const x=pos.getX(i), y=pos.getY(i), z=pos.getZ(i);
+    const rXY = Math.sqrt(x*x+y*y)/radius;
+    const zFlat = z*flatten;
+    const profile = indent + (1-indent)*Math.pow(rXY,2.2);
+    pos.setZ(i, zFlat*profile);
+  }
+  geo.computeVertexNormals();
+  return geo;
+}
+
+function buildNormalRBC(group){
+  const geo = makeBiconcaveGeometry(1.15, 0.42, 0.35);
+  const mat = new THREE.MeshStandardMaterial({color:0xc1394c, roughness:0.35, metalness:0.05});
+  const mesh = new THREE.Mesh(geo, mat);
+  mesh.rotation.x = Math.PI/2.4;
+  group.add(mesh);
+}
+
+function buildAnemicRBC(group){
+  const geo = makeBiconcaveGeometry(0.78, 0.5, 0.55);
+  // irregular surface: poikilocytosis
+  const pos = geo.attributes.position;
+  for(let i=0;i<pos.count;i++){
+    const x=pos.getX(i), y=pos.getY(i), z=pos.getZ(i);
+    const n = Math.sin(x*6)*Math.cos(y*5)*0.045;
+    pos.setX(i, x+n); pos.setY(i, y+n*0.6);
+  }
+  geo.computeVertexNormals();
+  const mat = new THREE.MeshStandardMaterial({color:0xd9a3a8, roughness:0.55, metalness:0.02});
+  const mesh = new THREE.Mesh(geo, mat);
+  mesh.rotation.x = Math.PI/2.4;
+  group.add(mesh);
+
+  // a faint "ghost" normal-size ring to show size comparison
+  const ringGeo = new THREE.TorusGeometry(1.15, 0.01, 8, 60);
+  const ringMat = new THREE.MeshBasicMaterial({color:0x7fa98d, transparent:true, opacity:0.35});
+  const ring = new THREE.Mesh(ringGeo, ringMat);
+  ring.rotation.x = Math.PI/2.4;
+  group.add(ring);
+}
+
+function buildHemoglobin(group){
+  const subunits = [
+    {pos:[0.62,0.62,0.62], color:0xc1394c},   // alpha 1
+    {pos:[-0.62,-0.62,0.62], color:0xc1394c}, // alpha 2
+    {pos:[0.62,-0.62,-0.62], color:0xd98a4d}, // beta 1
+    {pos:[-0.62,0.62,-0.62], color:0xd98a4d}  // beta 2
+  ];
+  subunits.forEach(s=>{
+    const geo = new THREE.SphereGeometry(0.62, 28, 22);
+    const mat = new THREE.MeshStandardMaterial({color:s.color, roughness:0.4});
+    const mesh = new THREE.Mesh(geo, mat);
+    mesh.position.set(...s.pos);
+    group.add(mesh);
+
+    // heme group: small torus + iron atom sphere on the surface
+    const heme = new THREE.Mesh(
+      new THREE.TorusGeometry(0.16,0.045,10,20),
+      new THREE.MeshStandardMaterial({color:0x2b1a1c, roughness:0.3})
+    );
+    const dir = new THREE.Vector3(...s.pos).normalize();
+    heme.position.copy(new THREE.Vector3(...s.pos)).addScaledVector(dir, 0.55);
+    heme.lookAt(new THREE.Vector3(0,0,0));
+    group.add(heme);
+
+    const iron = new THREE.Mesh(
+      new THREE.SphereGeometry(0.06,12,12),
+      new THREE.MeshStandardMaterial({color:0xc99b54, roughness:0.2, metalness:0.6})
+    );
+    iron.position.copy(heme.position);
+    group.add(iron);
+  });
+  group.scale.set(0.85,0.85,0.85);
+}
+
+function buildBoneMarrow(group){
+  // outer compact bone shell (open cylinder, cut-away)
+  const outer = new THREE.Mesh(
+    new THREE.CylinderGeometry(1.05,1.05,1.9,32,1,false,0,Math.PI*1.55),
+    new THREE.MeshStandardMaterial({color:0xe4d9c5, roughness:0.6, side:THREE.DoubleSide})
+  );
+  group.add(outer);
+
+  const inner = new THREE.Mesh(
+    new THREE.CylinderGeometry(0.8,0.8,1.95,32,1,false,0,Math.PI*1.55),
+    new THREE.MeshStandardMaterial({color:0x7a2430, roughness:0.7, side:THREE.DoubleSide})
+  );
+  group.add(inner);
+
+  // marrow cells scattered in cavity: red marrow cells + a few yellow (fat) cells
+  for(let i=0;i<26;i++){
+    const ang = Math.PI*1.55*Math.random();
+    const r = Math.random()*0.65;
+    const y = (Math.random()-0.5)*1.7;
+    const isFat = Math.random() < 0.28;
+    const cell = new THREE.Mesh(
+      new THREE.SphereGeometry(isFat?0.11:0.075, 10,10),
+      new THREE.MeshStandardMaterial({color:isFat?0xd9c26a:0xc1394c, roughness:0.4})
+    );
+    cell.position.set(Math.cos(ang)*r, y, Math.sin(ang)*r);
+    group.add(cell);
+  }
+  group.rotation.y = -Math.PI*0.2;
+  group.scale.set(0.95,0.95,0.95);
+}
+
+STATIONS.forEach(s => initScene('vp-' + s.id, s.build));
+
+// --- simulate "scan reveal": if URL hash matches a station, highlight + scroll ---
+function handleHash(){
+  const hash = window.location.hash.replace('#','');
+  document.querySelectorAll('.card').forEach(c=>c.classList.remove('active'));
+  if(hash){
+    const card = document.getElementById(hash);
+    if(card){
+      card.classList.add('active');
+      card.scrollIntoView({behavior:'smooth', block:'center'});
+      setTimeout(()=>card.classList.remove('active'), 2600);
+    }
+  }
+}
+window.addEventListener('hashchange', handleHash);
+window.addEventListener('load', handleHash);
+</script>
+</body>
+</html>
